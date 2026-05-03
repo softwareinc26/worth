@@ -72,7 +72,7 @@ html, body, [class*="css"] {
     margin-top: 4px;
 }
 
-/* Result banners */
+/* Result Box Styles */
 .result-box {
     border-radius: 16px;
     padding: 24px 28px;
@@ -148,7 +148,7 @@ fuel_cost = fuel_consumed * petrol_price
 net_profit = fare - fuel_cost
 earning_per_km = net_profit / distance if distance > 0 else 0
 
-# ── Result Breakdown ───────────────────────────────────────────────────────────
+# ── Metrics Display ────────────────────────────────────────────────────────────
 st.markdown('<div class="section-label">📊 Ride Breakdown</div>', unsafe_allow_html=True)
 
 st.markdown(f"""
@@ -171,28 +171,33 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# ── Logic for Earning Rating ──────────────────────────────────────────────────
+# ── Logic for Rating & Amount in Box ─────────────────────────────────────────
 if net_profit < 0:
-    v_class, icon, color, head = "result-loss", "❌", "#ef4444", "Loss-Making Ride"
-    msg = f"Fuel costs exceed fare by ₹{abs(net_profit):.2f}. Avoid this!"
+    v_class, icon, color = "result-loss", "❌", "#ef4444"
+    headline = f"- ₹{abs(net_profit):.2f} Loss"
+    msg = f"Fuel costs exceed fare. Avoid this ride!"
 elif earning_per_km >= 9:
-    v_class, icon, color, head = "result-best", "🌟", "#10b981", "Best Ride!"
-    msg = f"Incredible! You're earning ₹{earning_per_km:.2f}/km. Definitely take this."
+    v_class, icon, color = "result-best", "🌟", "#10b981"
+    headline = f"₹{net_profit:.2f} (Best Ride)"
+    msg = f"Incredible! You're earning ₹{earning_per_km:.2f}/km."
 elif earning_per_km >= 7:
-    v_class, icon, color, head = "result-good", "👍", "#3b82f6", "Good Ride"
-    msg = f"Solid earnings at ₹{earning_per_km:.2f}/km. A profitable choice."
+    v_class, icon, color = "result-good", "👍", "#3b82f6"
+    headline = f"₹{net_profit:.2f} (Good Ride)"
+    msg = f"Solid earnings at ₹{earning_per_km:.2f}/km."
 else:
-    v_class, icon, color, head = "result-profit", "✅", "#22c55e", "Profitable"
+    v_class, icon, color = "result-profit", "✅", "#22c55e"
+    headline = f"₹{net_profit:.2f} Profit"
     msg = f"You are making a profit, but it's below ₹7/km."
 
+# ── Render Verdict ─────────────────────────────────────────────────────────────
 st.markdown(f"""
 <div class="result-box {v_class}">
-    <div class="result-title" style="color:{color}">{icon} {head}</div>
+    <div class="result-title" style="color:{color}">{icon} {headline}</div>
     <div class="result-sub" style="color:#ccc">{msg}</div>
 </div>
 """, unsafe_allow_html=True)
 
-# ── Tips ────────────────────────────────────────────────────────────────────────
+# ── Insights ───────────────────────────────────────────────────────────────────
 with st.expander("💡 Insights"):
     st.write(f"Targeting **₹9/km**? You needed a fare of **₹{((9 * distance) + fuel_cost):.2f}** for this trip.")
     st.write(f"Targeting **₹7/km**? You needed a fare of **₹{((7 * distance) + fuel_cost):.2f}** for this trip.")
