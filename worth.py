@@ -72,23 +72,19 @@ html, body, [class*="css"] {
     margin-top: 4px;
 }
 
-/* Result banner */
-.result-profit {
-    background: linear-gradient(135deg, #0f2027, #1a3a1a);
-    border: 1.5px solid #22c55e;
+/* Result banners */
+.result-box {
     border-radius: 16px;
     padding: 24px 28px;
     text-align: center;
     margin-top: 18px;
+    border: 1.5px solid transparent;
 }
-.result-loss {
-    background: linear-gradient(135deg, #200f0f, #3a1a1a);
-    border: 1.5px solid #ef4444;
-    border-radius: 16px;
-    padding: 24px 28px;
-    text-align: center;
-    margin-top: 18px;
-}
+.result-best { background: linear-gradient(135deg, #0f2027, #064e3b); border-color: #10b981; }
+.result-good { background: linear-gradient(135deg, #0f2027, #1e3a8a); border-color: #3b82f6; }
+.result-profit { background: linear-gradient(135deg, #0f2027, #1a3a1a); border-color: #22c55e; }
+.result-loss { background: linear-gradient(135deg, #200f0f, #3a1a1a); border-color: #ef4444; }
+
 .result-title {
     font-family: 'Rajdhani', sans-serif;
     font-size: 2.2rem;
@@ -133,100 +129,70 @@ st.markdown('<div class="section-label">Ride Details</div>', unsafe_allow_html=T
 
 col1, col2 = st.columns(2)
 with col1:
-    distance = st.number_input(
-        "Distance traveled (km)",
-        min_value=0.1, max_value=200.0,
-        value=8.0, step=0.5,
-        help="Total distance of the ride"
-    )
+    distance = st.number_input("Distance (km)", min_value=0.1, value=8.0, step=0.5)
 with col2:
-    fare = st.number_input(
-        "Fare received (₹)",
-        min_value=0.0, max_value=5000.0,
-        value=65.0, step=5.0,
-        help="Amount paid by the rider"
-    )
+    fare = st.number_input("Fare received (₹)", min_value=0.0, value=65.0, step=5.0)
 
 st.markdown('<hr class="fancy">', unsafe_allow_html=True)
 st.markdown('<div class="section-label">⚙️ Bike & Fuel Settings</div>', unsafe_allow_html=True)
 
 col3, col4 = st.columns(2)
 with col3:
-    mileage = st.number_input(
-        "Bike mileage (km/l)",
-        min_value=10.0, max_value=100.0,
-        value=45.0, step=1.0,
-        help="Fuel efficiency of your bike"
-    )
+    mileage = st.number_input("Mileage (km/l)", min_value=10.0, value=45.0)
 with col4:
-    petrol_price = st.number_input(
-        "Petrol price (₹/litre)",
-        min_value=50.0, max_value=200.0,
-        value=103.0, step=0.5,
-        help="Current petrol price in your city"
-    )
+    petrol_price = st.number_input("Petrol (₹/L)", min_value=50.0, value=103.0)
 
 # ── Calculations ───────────────────────────────────────────────────────────────
-fuel_consumed = distance / mileage          # litres
-fuel_cost     = fuel_consumed * petrol_price  # ₹
-net_profit    = fare - fuel_cost
+fuel_consumed = distance / mileage
+fuel_cost = fuel_consumed * petrol_price
+net_profit = fare - fuel_cost
+earning_per_km = net_profit / distance if distance > 0 else 0
 
-is_profit = net_profit >= 0
-
-# ── Result Cards ───────────────────────────────────────────────────────────────
-st.markdown('<hr class="fancy">', unsafe_allow_html=True)
+# ── Result Breakdown ───────────────────────────────────────────────────────────
 st.markdown('<div class="section-label">📊 Ride Breakdown</div>', unsafe_allow_html=True)
 
 st.markdown(f"""
 <div class="metric-row">
     <div class="card">
-        <div class="label">Fuel Used</div>
-        <div class="value">{fuel_consumed:.3f}</div>
-        <div class="unit">litres</div>
-    </div>
-    <div class="card">
         <div class="label">Fuel Cost</div>
         <div class="value">₹{fuel_cost:.2f}</div>
-        <div class="unit">at ₹{petrol_price}/l</div>
+        <div class="unit">spent</div>
     </div>
     <div class="card">
-        <div class="label">Fare Received</div>
-        <div class="value">₹{fare:.2f}</div>
-        <div class="unit">from rider</div>
+        <div class="label">Net Profit</div>
+        <div class="value">₹{net_profit:.2f}</div>
+        <div class="unit">take home</div>
+    </div>
+    <div class="card">
+        <div class="label">Earning/KM</div>
+        <div class="value">₹{earning_per_km:.2f}</div>
+        <div class="unit">per km</div>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-# ── Verdict ────────────────────────────────────────────────────────────────────
-if is_profit:
-    verdict_class = "result-profit"
-    icon  = "✅"
-    title_color = "#22c55e"
-    headline = f"+ ₹{net_profit:.2f} Profit"
-    sub = f"This ride is worth taking! You earn ₹{net_profit:.2f} after fuel for {distance} km."
+# ── Logic for Earning Rating ──────────────────────────────────────────────────
+if net_profit < 0:
+    v_class, icon, color, head = "result-loss", "❌", "#ef4444", "Loss-Making Ride"
+    msg = f"Fuel costs exceed fare by ₹{abs(net_profit):.2f}. Avoid this!"
+elif earning_per_km >= 9:
+    v_class, icon, color, head = "result-best", "🌟", "#10b981", "Best Ride!"
+    msg = f"Incredible! You're earning ₹{earning_per_km:.2f}/km. Definitely take this."
+elif earning_per_km >= 7:
+    v_class, icon, color, head = "result-good", "👍", "#3b82f6", "Good Ride"
+    msg = f"Solid earnings at ₹{earning_per_km:.2f}/km. A profitable choice."
 else:
-    verdict_class = "result-loss"
-    icon  = "❌"
-    title_color = "#ef4444"
-    headline = f"- ₹{abs(net_profit):.2f} Loss"
-    sub = f"Skip this ride if you can. Fuel costs exceed fare by ₹{abs(net_profit):.2f} over {distance} km."
+    v_class, icon, color, head = "result-profit", "✅", "#22c55e", "Profitable"
+    msg = f"You are making a profit, but it's below ₹7/km."
 
 st.markdown(f"""
-<div class="{verdict_class}">
-    <div class="result-title" style="color:{title_color}">{icon} {headline}</div>
-    <div class="result-sub" style="color:#ccc">{sub}</div>
+<div class="result-box {v_class}">
+    <div class="result-title" style="color:{color}">{icon} {head}</div>
+    <div class="result-sub" style="color:#ccc">{msg}</div>
 </div>
 """, unsafe_allow_html=True)
 
-# ── Tip ────────────────────────────────────────────────────────────────────────
-st.markdown("")
-breakeven_fare = fuel_cost
-breakeven_dist = fare / (petrol_price / mileage)
-
-with st.expander("💡 Tips & Break-even Info"):
-    st.markdown(f"""
-    - **Minimum fare needed** to break even on this {distance} km ride: **₹{breakeven_fare:.2f}**
-    - **Maximum distance** you can cover profitably with ₹{fare:.0f} fare: **{breakeven_dist:.1f} km**
-    - Increasing mileage by servicing your bike regularly can significantly improve profits.
-    - Surge pricing rides are generally more worth it for longer distances.
-    """)
+# ── Tips ────────────────────────────────────────────────────────────────────────
+with st.expander("💡 Insights"):
+    st.write(f"Targeting **₹9/km**? You needed a fare of **₹{((9 * distance) + fuel_cost):.2f}** for this trip.")
+    st.write(f"Targeting **₹7/km**? You needed a fare of **₹{((7 * distance) + fuel_cost):.2f}** for this trip.")
